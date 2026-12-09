@@ -1,32 +1,66 @@
+
 using Microsoft.AspNetCore.Mvc;
 using NotifyWebApp.Models;
-using System.Diagnostics;
+using NotifyWebApp.Services;
 
 namespace NotifyWebApp.Controllers
 {
     public class HomeController : Controller
     {
+        private readonly IEmailSender _emailSender;
         private readonly ILogger<HomeController> _logger;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(
+            IEmailSender emailSender,
+            ILogger<HomeController> logger)
         {
+            _emailSender = emailSender;
             _logger = logger;
         }
 
+        [HttpGet]
         public IActionResult Index()
         {
-            return View();
+            return View(new NotificationViewModel());
         }
 
-        public IActionResult Privacy()
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Index(
+            NotificationViewModel model)
         {
-            return View();
-        }
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            try
+            {
+                await _emailSender.SendAsync(
+                    model.Recipient,
+                    model.Subject,
+                    model.Message,
+                    model.Attachment);
+
+                TempData["StatusMessage"] =
+                    "Уведомление успешно отправлено!";
+
+                TempData["StatusType"] = "success";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Ошибка при отправке письма получателю {Recipient}",
+                    model.Recipient);
+
+                TempData["StatusMessage"] =
+                    "Не удалось отправить уведомление. Проверьте настройки почты.";
+
+                TempData["StatusType"] = "danger";
+            }
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }
