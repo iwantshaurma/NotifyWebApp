@@ -29,9 +29,19 @@ namespace NotifyWebApp.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [RequestSizeLimit(100 * 1024 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 100 * 1024 * 1024)]
         public async Task<IActionResult> Index(
-            NotificationViewModel model)
+    NotificationViewModel model)
         {
+            if (model.Attachment != null &&
+                model.Attachment.Length > 10 * 1024 * 1024)
+            {
+                ModelState.AddModelError(
+                    "Attachment",
+                    "Размер файла не должен превышать 10 МБ.");
+            }
+
             if (!ModelState.IsValid)
             {
                 return View(model);
