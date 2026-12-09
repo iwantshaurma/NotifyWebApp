@@ -11,6 +11,8 @@ builder.Services.Configure<EmailSettings>(
 
 builder.Services.AddTransient<IEmailSender, EmailSender>();
 
+builder.Services.AddSingleton<NotificationLog>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

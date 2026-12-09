@@ -8,13 +8,16 @@ namespace NotifyWebApp.Controllers
     public class HomeController : Controller
     {
         private readonly IEmailSender _emailSender;
+        private readonly NotificationLog _notificationLog;
         private readonly ILogger<HomeController> _logger;
 
         public HomeController(
             IEmailSender emailSender,
+            NotificationLog notificationLog,
             ILogger<HomeController> logger)
         {
             _emailSender = emailSender;
+            _notificationLog = notificationLog;
             _logger = logger;
         }
 
@@ -42,6 +45,11 @@ namespace NotifyWebApp.Controllers
                     model.Message,
                     model.Attachment);
 
+                await _notificationLog.WriteAsync(
+                    "Email",
+                    model.Recipient,
+                    "Успешно");
+
                 TempData["StatusMessage"] =
                     "Уведомление успешно отправлено!";
 
@@ -53,6 +61,11 @@ namespace NotifyWebApp.Controllers
                     ex,
                     "Ошибка при отправке письма получателю {Recipient}",
                     model.Recipient);
+
+                await _notificationLog.WriteAsync(
+                    "Email",
+                    model.Recipient,
+                    "Ошибка отправки");
 
                 TempData["StatusMessage"] =
                     "Не удалось отправить уведомление. Проверьте настройки почты.";
